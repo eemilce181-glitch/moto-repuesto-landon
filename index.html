@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Catálogo Moto Repuestos Landon</title>
+
+<!-- Firebase -->
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-firestore.js"></script>
+
+<style>
+body {
+    font-family: Arial;
+    background: #f5f5f5;
+    text-align: center;
+}
+
+h1 {
+    background: #222;
+    color: white;
+    padding: 15px;
+}
+
+.contenedor {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+}
+
+.producto {
+    background: white;
+    margin: 15px;
+    padding: 15px;
+    width: 220px;
+    border-radius: 10px;
+    box-shadow: 0 0 10px #ccc;
+}
+
+.producto img {
+    width: 100%;
+}
+
+.precio {
+    color: green;
+    font-weight: bold;
+}
+
+button {
+    padding: 8px;
+    margin: 5px;
+    border: none;
+    background: #333;
+    color: white;
+    cursor: pointer;
+    border-radius: 5px;
+}
+
+input {
+    padding: 8px;
+    margin: 5px;
+}
+
+#adminVista {
+    display: none;
+}
+</style>
+</head>
+
+<body>
+
+<!-- CLIENTE -->
+<div id="clienteVista">
+    <h1>Catálogo Moto Repuestos Landon</h1>
+    <div class="contenedor" id="catalogo"></div>
+    <br>
+    <button onclick="entrarAdmin()">Modo administrador</button>
+</div>
+
+<!-- ADMIN -->
+<div id="adminVista">
+    <h1>Panel Administrador</h1>
+    <button onclick="volverCliente()">Volver</button>
+
+    <h2>Agregar producto</h2>
+    <input type="text" id="nombre" placeholder="Nombre">
+    <input type="text" id="precio" placeholder="Precio">
+    <input type="file" id="imagen">
+
+    <br><br>
+    <button onclick="agregarProducto()">Agregar</button>
+
+    <h2>Productos</h2>
+    <div class="contenedor" id="catalogoAdmin"></div>
+</div>
+
+<script>
+// 🔴 CONFIG FIREBASE
+const firebaseConfig = {
+  apiKey: "AIzaSyCHnc8BT3_nbgjnZpG7GuQuunXD3ZwTlNk",
+  authDomain: "moto-repuesto-landon.firebaseapp.com",
+  projectId: "moto-repuesto-landon",
+  storageBucket: "moto-repuesto-landon.firebasestorage.app",
+  messagingSenderId: "188471768367",
+  appId: "1:188471768367:web:97333f35bb73e38460ddda"
+};
+
+firebase.initializeApp(firebaseConfig);
+const db = firebase.firestore();
+
+// MOSTRAR PRODUCTOS
+function mostrarProductos() {
+    const cliente = document.getElementById("catalogo");
+    const admin = document.getElementById("catalogoAdmin");
+
+    db.collection("productos").onSnapshot(snapshot => {
+
+        cliente.innerHTML = "";
+        admin.innerHTML = "";
+
+        snapshot.forEach(doc => {
+            const producto = doc.data();
+
+            cliente.innerHTML += `
+                <div class="producto">
+                    <img src="${producto.imagen}">
+                    <h3>${producto.nombre}</h3>
+                    <p class="precio">${producto.precio}</p>
+                </div>
+            `;
+
+            admin.innerHTML += `
+                <div class="producto">
+                    <img src="${producto.imagen}">
+                    <h3>${producto.nombre}</h3>
+                    <p class="precio">${producto.precio}</p>
+                    <button onclick="eliminarProducto('${doc.id}')">Eliminar</button>
+                </div>
+            `;
+        });
+
+    });
+}
+
+// AGREGAR PRODUCTO
+function agregarProducto() {
+    const nombre = document.getElementById("nombre").value;
+    const precio = document.getElementById("precio").value;
+    const imagen = document.getElementById("imagen").files[0];
+
+    if (!nombre || !precio || !imagen) {
+        alert("Completa todos los campos");
+        return;
+    }
+
+    const lector = new FileReader();
+
+    lector.onload = function(e) {
+        db.collection("productos").add({
+            nombre,
+            precio,
+            imagen: e.target.result
+        });
+    }
+
+    lector.readAsDataURL(imagen);
+}
+
+// ELIMINAR
+function eliminarProducto(id) {
+    db.collection("productos").doc(id).delete();
+}
+
+// ADMIN
+function entrarAdmin() {
+    const clave = prompt("Contraseña:");
+
+    if (clave === "1234") {
+        document.getElementById("clienteVista").style.display = "none";
+        document.getElementById("adminVista").style.display = "block";
+    } else {
+        alert("Contraseña incorrecta");
+    }
+}
+
+function volverCliente() {
+    document.getElementById("clienteVista").style.display = "block";
+    document.getElementById("adminVista").style.display = "none";
+}
+
+window.onload = mostrarProductos;
+</script>
+
+</body>
+</html>
